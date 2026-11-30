@@ -89,6 +89,7 @@ public class ProductManager {
 
     public ProductManager (String languajeTag){
         changeLocale(languajeTag);
+        loadAllData();
     }
 
 
@@ -145,7 +146,37 @@ public class ProductManager {
         return reviews;
     }
 
-    public Review parseReview (String text) throws ProductManagerException {
+    private Product loadProduct (Path file){
+        Product product = null;
+        try {
+            product = parseProduct(
+                    Files.lines(dataFolder.resolve(file),
+                            Charset.forName("UTF-8"))
+                            .findFirst().orElseThrow());
+        } catch (Exception e) {
+            logger.log(Level.WARNING,
+                    "Error loading product "+e.getMessage());
+        }
+
+        return product;
+    }
+
+    private void loadAllData(){
+        try {
+            products = Files.list(dataFolder)
+                    .filter(file ->
+                            file.getFileName().toString().startsWith("product"))
+                    .map(file -> loadProduct(file))
+                    .filter(product -> product != null)
+                    .collect(Collectors.toMap(product -> product,
+                                                    product -> loadReview(product)));
+        } catch (IOException e) {
+            logger.log(Level.SEVERE,
+                    "Error loading data "+e.getMessage(), e);
+        }
+    }
+
+    private Review parseReview (String text) throws ProductManagerException {
         Review review = null;
         try {
             Object [] values = reviewFormat.parse(text);
@@ -154,12 +185,12 @@ public class ProductManager {
                                               (String)values[1]);
         } catch (ParseException  | NumberFormatException e) {
             logger.log(Level.WARNING, "Error parsing review "+text, e);
-            throw new ProductManagerException("Unable to parse review", e);
+           throw new ProductManagerException("Unable to parse review", e);
         }
        return review;
     }
 
-    public Product parseProduct (String text){
+    private Product parseProduct (String text){
         Product product = null;
         try {
             Object [] values = productFormat.parse(text);
@@ -182,6 +213,7 @@ public class ProductManager {
             //parse values and create product object
         } catch (ParseException | NumberFormatException | DateTimeParseException e) {
             logger.log (Level.WARNING, "Error parsing product "+text+" "+e.getMessage());
+            e.printStackTrace();
         }
 
         return product;
@@ -258,7 +290,7 @@ public class ProductManager {
         try (PrintWriter out = new PrintWriter(
                 new OutputStreamWriter(
                         Files.newOutputStream(productFile,
-                                StandardOpenOption.CREATE),"UTF-8"))) {
+                                StandardOpenOption.CREATE),Charset.forName("UTF-8")))) {
 
 
             //reamining method logic
@@ -275,9 +307,6 @@ public class ProductManager {
                         .collect(Collectors.joining()));
 
             }
-
-            System.out.println(out);
-
         }
 
     }
