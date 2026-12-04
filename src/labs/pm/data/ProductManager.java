@@ -120,7 +120,7 @@ public class ProductManager {
             return null;
         }
         finally {
-            writeLock.lock();
+            writeLock.unlock();
         }
 
         return product;
@@ -317,7 +317,7 @@ public class ProductManager {
                     break;
 
                 case "F":
-                    LocalDate bestBefore = LocalDate.parse((String)values[5]);
+                    LocalDate bestBefore = LocalDate.parse((String)values[5], DateTimeFormatter.ofPattern("dd/MM/yy"));
                     product = new Food (id,name,price,rating,bestBefore);
                     break;
 
